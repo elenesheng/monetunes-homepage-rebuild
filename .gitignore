@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+coverage/
+
+# env
+.env
+.env.*
+!.env.example
+
+# private working notes (not part of the deliverable)
+PLAN.md
+.private/
+
+# editor / OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+
+# tooling
+.vercel/
+playwright-report/
+test-results/

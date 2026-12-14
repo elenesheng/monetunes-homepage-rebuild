@@ -1,0 +1,5 @@
+dist
+coverage
+reference
+package-lock.json
+PLAN.md

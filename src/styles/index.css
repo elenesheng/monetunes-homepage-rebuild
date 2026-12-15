@@ -1,1 +1,152 @@
 @import 'tailwindcss';
+@import './tokens.css';
+@import './fonts.css';
+@import './animations.css';
+
+@source not '../../*.md';
+@source not '../../reference';
+
+@theme {
+  --color-*: initial;
+  --font-sans: 'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
+
+  --text-control: 0.8125rem;
+  --text-control--line-height: 1.5;
+  --text-eyebrow: 0.6875rem;
+  --text-eyebrow--line-height: 1.5;
+  --text-button: 0.875rem;
+  --text-button--line-height: 1.5;
+  --leading-display: 0.98;
+  --ease-fade: ease-out;
+  --tracking-eyebrow: 0.2em;
+  --container-measure: 48ch;
+}
+
+@theme inline {
+  --color-canvas: hsl(var(--bg-canvas));
+  --color-surface-1: hsl(var(--surface-1));
+  --color-surface-2: hsl(var(--surface-2));
+  --color-surface-3: hsl(var(--surface-3));
+  --color-surface-4: hsl(var(--surface-4));
+  --color-fg-primary: hsl(var(--fg-primary));
+  --color-fg-secondary: hsl(var(--fg-secondary));
+  --color-fg-muted: hsl(var(--fg-muted));
+  --color-border-subtle: hsl(var(--border-subtle) / 0.08);
+  --color-border-default: hsl(var(--border-default) / 0.12);
+  --color-border-input: hsl(var(--fg-primary) / 0.14);
+  --color-border-control: hsl(var(--fg-primary) / 0.22);
+  --color-border-control-hover: hsl(var(--fg-primary) / 0.32);
+  --color-border-strong: hsl(var(--border-strong));
+  --color-accent-brand: hsl(var(--accent-brand));
+  --color-accent-brand-fg: hsl(var(--accent-brand-fg));
+  --color-accent-brand-press: hsl(var(--accent-brand-press));
+  --color-accent-brand-text: hsl(var(--accent-brand-text));
+  --color-focus-ring: hsl(var(--focus-ring));
+  --color-logo-mark: hsl(var(--logo-mark));
+  --color-logo-wordmark: hsl(var(--fg-primary));
+  --color-viz-red: var(--viz-red);
+  --color-viz-ink: var(--viz-ink);
+
+  --ease-out: var(--easing-out);
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: var(--easing-standard);
+}
+
+@custom-variant aria-current-page (&[aria-current='page']);
+
+@utility duration-instant {
+  transition-duration: var(--duration-instant);
+}
+@utility duration-fast {
+  transition-duration: var(--duration-fast);
+}
+@utility duration-base {
+  transition-duration: var(--duration-base);
+}
+@utility duration-slow {
+  transition-duration: var(--duration-slow);
+}
+@utility duration-entrance {
+  transition-duration: var(--duration-entrance);
+}
+@utility min-h-hero {
+  min-height: calc(100dvh - 5rem);
+
+  @media (width >= 48rem) {
+    min-height: calc(100dvh - 6rem);
+  }
+}
+@utility grid-fit-last-2 {
+  grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr);
+}
+@utility grid-fit-last-4 {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(max-content, 1fr);
+}
+@utility stop-viz-ink {
+  stop-color: var(--viz-ink);
+}
+@utility z-header {
+  z-index: var(--z-header);
+}
+@utility z-overlay {
+  z-index: var(--z-overlay);
+}
+@utility z-menu {
+  z-index: var(--z-menu);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-fg-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scrollbar-gutter: stable;
+  }
+
+  @media (width < 80rem) {
+    html:has([data-scroll-lock]) {
+      overflow: hidden;
+    }
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  input[type='search']::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  :is(main, h1)[tabindex='-1']:focus-visible {
+    outline: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

@@ -2,6 +2,17 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 
+function pageFile(outDir: string, requestUrl: string): string | undefined {
+  let pathname: string
+  try {
+    pathname = decodeURIComponent(new URL(requestUrl, 'http://localhost').pathname)
+  } catch {
+    return undefined
+  }
+  const file = path.join(outDir, pathname, 'index.html')
+  return file.startsWith(outDir + path.sep) && existsSync(file) ? file : undefined
+}
+
 export function staticHostingPreview(): Plugin {
   return {
     name: 'static-hosting-preview',
@@ -10,13 +21,14 @@ export function staticHostingPreview(): Plugin {
       const { headers } = server.config.preview
 
       server.middlewares.use((req, res, next) => {
-        const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname)
-        if (path.extname(pathname)) {
+        const requestUrl = req.url ?? '/'
+        if (path.extname(requestUrl.split('?')[0] ?? '')) {
           next()
           return
         }
-        if (existsSync(path.join(outDir, pathname, 'index.html'))) {
-          req.url = path.posix.join(pathname, 'index.html')
+        const file = pageFile(outDir, requestUrl)
+        if (file) {
+          req.url = `/${path.relative(outDir, file).split(path.sep).join('/')}`
           next()
           return
         }

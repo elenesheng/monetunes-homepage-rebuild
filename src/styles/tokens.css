@@ -1,0 +1,44 @@
+:root {
+  color-scheme: dark;
+
+  --bg-canvas: 0 0% 4%;
+  --surface-1: 0 0% 8%;
+  --surface-2: 0 0% 10%;
+  --surface-3: 0 0% 13%;
+  --surface-4: 0 0% 16%;
+
+  --fg-primary: 0 0% 98%;
+  --fg-secondary: 0 0% 72%;
+  --fg-muted: 0 0% 50%;
+
+  --border-subtle: 0 0% 98%;
+  --border-default: 0 0% 98%;
+  --border-strong: 0 0% 40%;
+
+  --accent-brand: 351 78% 47%;
+  --accent-brand-fg: 0 0% 100%;
+  --accent-brand-press: 351 78% 38%;
+  --accent-brand-text: 351 78% 58%;
+
+  --focus-ring: var(--accent-brand-text);
+
+  --logo-mark: 351 79% 48%;
+
+  --viz-red: #d81a37;
+  --viz-ink: #f9f9f9;
+
+  --duration-instant: 120ms;
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  --duration-entrance: 500ms;
+  --easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --easing-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-reveal: 700ms;
+  --easing-reveal: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-marquee: 40s;
+
+  --z-header: 50;
+  --z-overlay: 60;
+  --z-menu: 70;
+}

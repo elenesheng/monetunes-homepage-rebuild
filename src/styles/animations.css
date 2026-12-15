@@ -1,0 +1,326 @@
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(16px);
+  }
+}
+
+@keyframes marquee-long {
+  to {
+    transform: translateX(-25%);
+  }
+}
+
+@keyframes society-depart {
+  0%,
+  24%,
+  100% {
+    stroke: color-mix(in srgb, var(--viz-ink) 18%, transparent);
+  }
+  4% {
+    stroke: color-mix(in srgb, var(--viz-red) 70%, transparent);
+  }
+}
+
+@keyframes society-flow-40 {
+  0% {
+    stroke-dashoffset: -1000;
+    animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+  }
+  40% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  53%,
+  100% {
+    stroke-dashoffset: 360;
+  }
+}
+@keyframes society-flow-42 {
+  0% {
+    stroke-dashoffset: -1000;
+    animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+  }
+  42% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  55%,
+  100% {
+    stroke-dashoffset: 360;
+  }
+}
+@keyframes society-flow-45 {
+  0% {
+    stroke-dashoffset: -1000;
+    animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+  }
+  45% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  58%,
+  100% {
+    stroke-dashoffset: 360;
+  }
+}
+@keyframes society-flow-55 {
+  0% {
+    stroke-dashoffset: -1000;
+    animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+  }
+  55% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  68%,
+  100% {
+    stroke-dashoffset: 360;
+  }
+}
+@keyframes society-flow-58 {
+  0% {
+    stroke-dashoffset: -1000;
+    animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+  }
+  58% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  71%,
+  100% {
+    stroke-dashoffset: 360;
+  }
+}
+@keyframes society-flow-60 {
+  0% {
+    stroke-dashoffset: -1000;
+    animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+  }
+  60% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  73%,
+  100% {
+    stroke-dashoffset: 360;
+  }
+}
+
+@keyframes society-land-40 {
+  0%,
+  40%,
+  100% {
+    opacity: 0;
+    transform: scale(1.02);
+    stroke-width: 3;
+  }
+  43% {
+    opacity: 0.9;
+    transform: scale(1.09);
+  }
+  61% {
+    opacity: 0;
+    transform: scale(1.24);
+    stroke-width: 0.8;
+  }
+}
+@keyframes society-land-42 {
+  0%,
+  42%,
+  100% {
+    opacity: 0;
+    transform: scale(1.02);
+    stroke-width: 3;
+  }
+  45% {
+    opacity: 0.9;
+    transform: scale(1.09);
+  }
+  63% {
+    opacity: 0;
+    transform: scale(1.24);
+    stroke-width: 0.8;
+  }
+}
+@keyframes society-land-45 {
+  0%,
+  45%,
+  100% {
+    opacity: 0;
+    transform: scale(1.02);
+    stroke-width: 3;
+  }
+  48% {
+    opacity: 0.9;
+    transform: scale(1.09);
+  }
+  66% {
+    opacity: 0;
+    transform: scale(1.24);
+    stroke-width: 0.8;
+  }
+}
+@keyframes society-land-55 {
+  0%,
+  55%,
+  100% {
+    opacity: 0;
+    transform: scale(1.02);
+    stroke-width: 3;
+  }
+  58% {
+    opacity: 0.9;
+    transform: scale(1.09);
+  }
+  76% {
+    opacity: 0;
+    transform: scale(1.24);
+    stroke-width: 0.8;
+  }
+}
+@keyframes society-land-58 {
+  0%,
+  58%,
+  100% {
+    opacity: 0;
+    transform: scale(1.02);
+    stroke-width: 3;
+  }
+  61% {
+    opacity: 0.9;
+    transform: scale(1.09);
+  }
+  79% {
+    opacity: 0;
+    transform: scale(1.24);
+    stroke-width: 0.8;
+  }
+}
+@keyframes society-land-60 {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(1.02);
+    stroke-width: 3;
+  }
+  63% {
+    opacity: 0.9;
+    transform: scale(1.09);
+  }
+  81% {
+    opacity: 0;
+    transform: scale(1.24);
+    stroke-width: 0.8;
+  }
+}
+
+@utility animate-reveal {
+  animation: reveal var(--duration-reveal) var(--easing-reveal) both;
+}
+
+@utility animate-rise {
+  animation: rise var(--duration-reveal) var(--easing-reveal) both;
+}
+
+@utility animate-marquee {
+  animation: marquee-long var(--duration-marquee) linear infinite;
+}
+
+@utility animation-paused {
+  animation-play-state: paused;
+}
+
+@utility transition-dash {
+  transition-property: stroke-dasharray, stroke-dashoffset;
+}
+
+@utility menu-icon-closed {
+  stroke-dasharray: 12 63;
+  stroke-dashoffset: 0;
+}
+
+@utility menu-icon-open {
+  stroke-dasharray: 20 300;
+  stroke-dashoffset: -32.42;
+}
+
+.pulse-40 {
+  --pulse-flow: society-flow-40;
+  --pulse-land: society-land-40;
+  --pulse-duration: 3.074s;
+  --pulse-delay: 1.232s;
+}
+
+.pulse-42 {
+  --pulse-flow: society-flow-42;
+  --pulse-land: society-land-42;
+  --pulse-duration: 2.784s;
+  --pulse-delay: 0.913s;
+}
+
+.pulse-45 {
+  --pulse-flow: society-flow-45;
+  --pulse-land: society-land-45;
+  --pulse-duration: 2.581s;
+  --pulse-delay: 0.392s;
+}
+
+.pulse-55 {
+  --pulse-flow: society-flow-55;
+  --pulse-land: society-land-55;
+  --pulse-duration: 2.248s;
+  --pulse-delay: 0s;
+}
+
+.pulse-58 {
+  --pulse-flow: society-flow-58;
+  --pulse-land: society-land-58;
+  --pulse-duration: 2.146s;
+  --pulse-delay: 2.088s;
+}
+
+.pulse-60 {
+  --pulse-flow: society-flow-60;
+  --pulse-land: society-land-60;
+  --pulse-duration: 1.958s;
+  --pulse-delay: 1.61s;
+}
+
+.society-flow {
+  animation: var(--pulse-flow) var(--pulse-duration) ease var(--pulse-delay) infinite;
+}
+
+.society-land {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: var(--pulse-land) var(--pulse-duration) linear var(--pulse-delay) infinite;
+}
+
+.society-depart {
+  stroke: color-mix(in srgb, var(--viz-ink) 18%, transparent);
+  animation: society-depart var(--pulse-duration) linear var(--pulse-delay) infinite;
+}
+
+[data-paused] :is(.society-flow, .society-land, .society-depart) {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .society-flow,
+  .society-land {
+    animation: none;
+    opacity: 0;
+  }
+
+  .society-depart {
+    animation: none;
+  }
+}

@@ -35,6 +35,10 @@ export default defineConfig(({ isPreview }) => ({
   },
   define: {
     __SITE_URL__: JSON.stringify(siteUrl),
+    __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
+  },
+  build: {
+    assetsInlineLimit: 0,
   },
   preview: {
     headers: securityHeaders,

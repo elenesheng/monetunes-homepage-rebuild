@@ -1,6 +1,6 @@
 import { lazy, type ComponentType } from 'react'
 import { homePage, notFoundPage, pricingPage } from '@/content/pages'
-import { posts } from '@/content/posts'
+import { postPath, posts } from '@/content/posts'
 import { BlogPostPage } from '@/pages/BlogPostPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -34,7 +34,7 @@ export const routes: AppRoute[] = [
     pattern: '/blog/:slug',
     Component: BlogPostPage,
     render: 'prerender',
-    urls: posts.map((post) => ({ path: `/blog/${post.slug}`, lastModified: post.updatedAt })),
+    urls: posts.map((post) => ({ path: postPath(post), lastModified: post.updatedAt })),
   },
   {
     pattern: '/design-system',

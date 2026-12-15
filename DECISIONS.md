@@ -40,8 +40,8 @@ Each entry says what was chosen, why, and what it beat.
 - **Security headers live in `vercel.json` and are reused by `vite preview`.**
   - _Why:_ CSP violations show up locally before deploy (security), with one source of truth.
   - _Alternative:_ setting headers only on Vercel and finding CSP errors in production.
-- **The CSP allows `style-src-attr 'unsafe-inline'` only, plus `object-src 'none'`.**
-  - _Why:_ React and motion write `style=""` attributes. Blocking `<style>` and inline scripts entirely is much stronger than `style-src 'unsafe-inline'`.
+- **The CSP allows no inline scripts, no `<style>` blocks and no inline style attributes, plus `object-src 'none'`.**
+  - It first allowed `style-src-attr 'unsafe-inline'`, because the pre-rendered HTML had `style=""` attributes. Section 4 explains how they were removed.
   - _Known follow-up:_ Radix Dialog's scroll lock injects a `<style>` element. It is handled when the mobile menu is built.
 - **`trailingSlash: false` on Vercel.**
   - _Why:_ one URL per page (`/pricing`, never `/pricing/`), so canonical, sitemap and served URL all agree (SEO).
@@ -54,3 +54,222 @@ Each entry says what was chosen, why, and what it beat.
   - _Alternative:_ the default `recommended` config.
 - **An SSR test covers every pre-rendered route.**
   - _Why:_ it fails the build if a page loses its `<h1>`, its canonical or a unique title, or if a 404 becomes indexable (SEO).
+
+## 1. Tokens, primitives, design system
+
+- **Token names and values copied from the live CSS (`--bg-canvas`, `--fg-*`, `--accent-brand*`, `--border-*`), kept in their HSL-channel format.**
+  - _Why:_ they can paste the utilities straight back into their codebase. `@theme inline` maps them to `bg-canvas`, `text-fg-primary`, `bg-accent-brand` and `border-border-default`, which replaces their long arbitrary classes like `bg-[hsl(var(--accent-brand))]`.
+  - _Alternative:_ renaming the tokens to the plan's `--bg-base` and `--bg-elevated`, which would break the one-to-one mapping.
+- **The default Tailwind palette is turned off (`--color-*: initial`).**
+  - _Why:_ a hardcoded `text-red-500` can't compile, so the "tokens only" rule is enforced by the build, not by review.
+- **Two new tokens for accessibility:**
+  - `--accent-brand-text`: brand hue at 58% lightness, 4.99:1. Their red is 3.81:1, which fails AA for the 14 px "Free Royalty Calculator" link. The brand red stays for fills and the large "owed".
+  - `--border-strong`: 40% lightness, 3.2:1 against the input fill. Their input border is 1.41:1, below the 3:1 a field outline needs.
+  - _Alternative:_ keeping the live values and failing AA.
+- **Motion and layer tokens (`--duration-instant|fast|base|slow|entrance`, `--easing-standard`, `--easing-out`, `--z-header|overlay|menu`) are exposed as `duration-fast`, `z-header` and so on through `@utility`. The values were later set to the live site's durations (see section 2).**
+  - _Why:_ every transition uses the same durations and easing (animation smoothness). The easing is the live site's `cubic-bezier(.2,.8,.2,1)`.
+  - Tailwind's default transition duration and timing function are set to these tokens, so a bare `transition` is on-system too.
+- **Fonts:**
+  - One variable Inter file, Latin subset only, `font-display: swap`, preloaded through Helmet. The preload `href` is the same hashed URL the CSS uses (checked in the build output).
+  - The live site loads static weights 400–800 across every unicode subset (performance).
+- **Fallback font:** an `Inter Fallback` face on Arial with metric overrides (`size-adjust` 107.12%, ascent 90.44%, descent 22.52%).
+  - _Why:_ when Inter swaps in, the H1 doesn't reflow, which protects CLS 0.
+- **Global `:focus-visible` outline (2 px, `--focus-ring`, offset 2 px) instead of per-component rings.**
+  - _Why:_ every focusable element gets a visible focus with no opt-in and no layout shift. Mouse clicks don't show it (accessibility, UX).
+- **One global `prefers-reduced-motion` rule** shortens every CSS transition and animation to near zero. Motion components get `MotionConfig reducedMotion="user"` in step 7 (accessibility).
+- **`scrollbar-gutter: stable` on `<html>`.**
+  - _Why:_ locking scroll for the mobile menu doesn't shift the page sideways on systems with classic scrollbars (CLS).
+- **`Button` and `ButtonLink` share one `cva` recipe. `ButtonLink` renders a single `<a>`.**
+  - _Why:_ the live site nests `<button>` inside `<a>`, which is invalid HTML and gives two tab stops (accessibility).
+- **Small buttons stay 36 px tall but get a 44 px invisible hit area** (accessibility, no visual change).
+- **No tailwind-merge (`cn` is `clsx`).** It cost 9.6 KB gzip. Variants never pass two classes for the same property (performance).
+- **The logo is traced from their PNG into an inline SVG** (see section 2). The favicon and app icons are generated from the same paths (section 4).
+- **`/design-system` reads the live CSS variables through `useSyncExternalStore` and computes WCAG ratios for every pair in use.**
+  - _Why:_ the contrast table can't drift from the tokens. It is SSR-safe, with an empty server snapshot.
+  - All pairs in use pass, and `fg-muted` on `surface-2` (4.40) is listed as not allowed.
+
+## 2. Header (rebuilt to match the live site exactly)
+
+- **The header is measured against the live site, not drawn from screenshots.**
+  - A Playwright script compares the position, size, font, weight, color, padding, radius and border of every header element on both sites at 1440 and 1280 px. All of them match, within sub-pixel rounding.
+  - Side-by-side screenshots cover the dropdown (with hover), the scrolled header, the mobile header, the open mobile menu, Use Cases expanded and the icon morph frame by frame.
+  - _Why:_ "looks close" isn't verifiable. Measured numbers are.
+- **The logo is their PNG, traced into an inline SVG with potrace** (one path for the mark, one for the wordmark, colors from tokens). An overlay against the original confirms the shapes match.
+  - _Why:_ their exact logo at the same 149.7 × 28 size, with no image request above the fold (performance), and crisp at any zoom.
+  - _Alternative:_ their PNG (an extra request), or a redraw with Inter text, which looked different and shifted the whole nav by 13.5 px.
+- **Live values are copied exactly:**
+  - Use Cases is a 440 px two-column panel (`p-2`, `gap-0.5`) with `p-3` white 14 px items and a `fg/6%` hover background. It opens and closes instantly, as on live.
+  - The mobile menu is a full-width panel under the header (`top-16`), with 14 px rows padded 12 × 16 px.
+  - Buttons: 36 px header buttons, 44 px mobile buttons, and the outline hover and active colors.
+  - The header border appears only after scrolling, so the header is 64 px tall and 65 px scrolled.
+- **Durations follow the live site:**
+  - Colors 150 ms with `cubic-bezier(.4,0,.2,1)`. Chevron 200 ms. Header background 300 ms. Icon morph 500 ms ease-in-out.
+  - These replace the plan's 180 and 240 ms tokens. `--easing-out` (their `cubic-bezier(.2,.8,.2,1)`) stays for entrance animations.
+- **The hamburger-to-X morph is the live SVG:**
+  - The icon rotates −45°.
+  - One path's `stroke-dasharray` and `stroke-dashoffset` transition over 500 ms.
+  - The two dash states are classes (`menu-icon-closed`, `menu-icon-open`), so the header has no inline style.
+- **"Free Royalty Calculator" uses the live brand red (3.81:1), as requested.**
+  - This fails WCAG AA for 14 px text, and the design-system page lists it as failing.
+  - The accessible red (`--accent-brand-text`, 4.99:1) is one class away if the client wants AA here.
+- **No press-scale effect on buttons,** because live has none.
+- **One deliberate difference: the desktop bar starts at 1280 px, not 1024.**
+  - _Why:_ measured on live, the full bar needs about 1,130 px, so between 1024 and about 1150 px it pushes Sign in and Sign up off-screen. Ours shows the compact header (Sign up and the menu toggle) until everything fits (UX).
+- **Invisible improvements, with no visual difference:**
+  - No Radix. The mobile menu is a toggle button that controls the panel (`aria-expanded`, `aria-controls`).
+    - Escape closes it and returns focus to the toggle.
+    - Tab cycles between the toggle and the menu.
+    - Choosing a link closes it.
+    - Page scroll locks while it's open through a CSS rule (`html:has([data-scroll-lock])`), so no `<style>` element is injected and the CSP stays strict (security, accessibility).
+  - Use Cases is a disclosure. It closes on Escape (focus returns to the trigger), on an outside click and when focus leaves. Its links stay in the pre-rendered HTML (`hidden` when closed), so crawlers see them (SEO).
+  - The mobile Use Cases group is a native `<details>`. It needs no JavaScript and looks identical.
+  - Small buttons (36 px) and the 28 px menu icon get an invisible `::after` hit area, so touch targets are at least 44 px without changing the look (accessibility).
+  - `aria-current="page"` marks the active link.
+  - Real `<a href>` links everywhere. The live site nests `<button>` inside `<a>`, which is invalid HTML.
+- **The scrolled background and blur are on a `::before` layer, not on the header itself.**
+  - _Why:_ `backdrop-filter` on the header would make it the containing block for the fixed mobile panel and squeeze the panel into the 64 px header.
+- **The scrolled state uses an `IntersectionObserver` sentinel (`useInView`), not a scroll listener** (performance).
+- **External links:** "Book a demo" opens cal.com in a new tab with `rel="noopener noreferrer"`. Pages we don't rebuild link to the live URLs.
+- **The test environment gets small, explicit shims** for `IntersectionObserver`, `ResizeObserver` and `checkVisibility`, because jsdom doesn't implement them. Escape, scroll lock and CSP behavior were also checked in Chromium on the built preview at 375, 1024 and 1440 px.
+
+## 3. Hero, footer and SEO pages (measured against live)
+
+- **Measured first, then compared.**
+  - A Playwright script compares position, size, font, line height, letter spacing, color, padding, radius and border for every hero and footer element at 375, 768, 1024, 1280, 1440 and 1920 px. All hero values match, within 0.1 px rounding.
+  - Pixel diffs of the hero differ in about 0.1% of pixels, all anti-aliasing on logo edges.
+  - _Why:_ "pixel perfect" has to be measurable.
+- **Live's exact classes and quirks are reproduced:**
+  - The H1 is 48 / 60 / 72 px with line height 0.98 on mobile and 1.0 from md up. That's how live's Tailwind v3 cascade resolves `leading-[0.98]` against `md:text-6xl`.
+  - The subtitle has the same quirk: 26 px line height on mobile, 28 px from md up.
+  - The 21 px line height of the "Find my royalties" button and the 16.5 px line height of the eyebrow come from `text-[14px]` and `text-[11px]` inheriting 1.5.
+- **The network diagram is live's SVG, rebuilt from data.**
+  - It keeps the same viewBox, rails, six society nodes and 16 stacked dash layers per rail, which make the comet trail.
+  - It uses the same `society-flow-*`, `society-land-*` and `society-depart` keyframes, durations and delays (2.248 s / 0 s, 2.784 s / 0.913 s…).
+  - Frame-synced screenshots (all animations frozen at 0, 400, 1000, 1300, 1700, 2300 and 3100 ms) are identical on both sites.
+  - _Why:_ exact animation. The markup comes from a 30-line data file instead of 27 KB of hand-written SVG.
+  - _Alternative:_ the plan's "simple marks". The user asked for an exact match, so we lost that option.
+- **Society logos are self-hosted, hashed assets.**
+  - The 5 network logos are PNGs from live, 14 KB.
+  - The 12 marquee logos are Contentful originals of up to 1080 px, re-encoded at 160 px WebP (52 KB instead of several hundred KB). The browser shows them at 80 px.
+  - `assetsInlineLimit: 0` keeps them out of the JS bundle, where base64 would count against the JS budget.
+  - The CSP stays `img-src 'self'`.
+  - The plan said not to copy logo files. The user's exact-match requirement overrides that.
+- **The centre tile uses our traced vector mark,** not live's 512 px `favicon-512.png`. It sits at the same 66 × 62.4 px, so we save one request and the mark stays crisp.
+- **The entrance animation is CSS that starts at first paint,** not JS that waits for hydration.
+  - Same 700 ms `cubic-bezier(.16,1,.3,1)` and 16 px rise as live.
+  - The H1 only rises. It is never transparent, so it is the LCP element from the first frame (performance).
+  - Live sets `opacity: 0` on the whole section until its JS adds `is-visible`, so with slow JS the hero is blank.
+- **The footer reveal copies live's Framer Motion values** (20 px, 500 ms CSS `ease-out`, delays 100/100/150/200/200 ms, triggered as each item enters the viewport) and matches its curve sample for sample.
+  - Unlike live, items are hidden only after hydration and only if they start below the fold, so the pre-rendered footer is always readable (SEO, no-JS).
+- **No animation library.**
+  - All motion is CSS, so `motion` was removed from the dependencies. The homepage JS went from 73.9 KB to 81.1 KB with the hero and footer added; without the library it stays under budget.
+  - _Alternative:_ `LazyMotion`, which adds about 15 KB to do what CSS already does here.
+- **Reduced motion** stops the pulses, rings, flashes, marquee and reveals (checked: zero running animations).
+- **Search: the button is never disabled,** so the form looks exactly like live at rest.
+  - Submitting fewer than 2 characters keeps focus in the input, marks it `aria-invalid` and shows a hint linked with `aria-describedby`.
+  - A valid query is trimmed and announced in a `role="status"` region ("Searching for “Adele”…").
+  - Live's search calls its own `/api/royalty-calculator`. That's a private backend our CSP doesn't allow, so `handleSubmit` in `HeroSearch` is the single integration point.
+  - _Alternative:_ the plan's disabled button. It's dimmed at rest (a visual mismatch), unfocusable, and explains nothing.
+- **The input is `type="search"` inside `role="search"`, with its native clear button hidden** (live has none). It sets `enterkeyhint="search"`, `autocomplete="off"` and a 16 px font so iOS doesn't zoom.
+- **Footer structure:**
+  - One `<nav aria-label="Footer">` with `<h2>` column headings, styled like live's `<h4>`. Live skips heading levels.
+  - Social icons are inline SVG with accessible names, open in a new tab with `noopener noreferrer`, and have a 44 px hit area.
+  - The copyright year is set at build time (`__BUILD_YEAR__`).
+- **"Cookie settings" is left out.** This site sets no cookies and has no consent dialog, so the button would do nothing. The bottom row's links shift right by that one item.
+- **Live bug fixed: `support@monetunes.com` sticks out of its column.**
+  - On live it runs 12–57 px past the page's right edge at every width except 640–1023 px, and only `overflow-x: hidden` hides the scrollbar.
+  - Ours sits on one line inside the container at every width from 320 to 1920 px. Section 5 explains how.
+- **Every page gets its own head** from `PageMeta`:
+  - title, description, canonical
+  - `og:type/title/description/url/image` (+ size and alt), `twitter:*`
+  - `article:*` times on the post
+  - JSON-LD: Organization + WebSite on `/`, BreadcrumbList on `/pricing`, Article + BreadcrumbList on the post
+  - _Why:_ live serves the same `og:*` on every route, even after JS. The 404 page gets `noindex` and no canonical or `og:url`.
+- **JSON-LD is serialized with `<` escaped,** so a title can never close the script tag (security). It's a data block, so the CSP's `script-src 'self'` doesn't block it (checked: no violations).
+- **One 1200 × 630 preview image per page** (`public/og/`), rendered with Playwright from our logo paths and Inter (`npm run images`), so each shared link shows its own card.
+- **Breadcrumbs are visible** on `/pricing` and the post and match their BreadcrumbList data, as Google expects.
+- **Dates are formatted by a small pure function,** not `Intl`, so server and browser output can't differ (no hydration mismatch).
+
+## 4. Review fixes (security, accessibility, navigation, SEO)
+
+- **The pre-rendered HTML has no inline style attributes, so the CSP no longer allows them.**
+  - The pulse timings moved from `style="animation: …"` on 108 elements to six `.pulse-*` classes that set CSS variables. The trail, landing and departure classes read those variables.
+  - The menu icon's two dash states and the gradient stop colour are classes too.
+  - `style-src-attr 'unsafe-inline'` is removed from `vercel.json`. A test fails if any pre-rendered page contains `style="`.
+  - Frames at 0, 400, 1000, 1300, 1700, 2300 and 3100 ms are pixel-identical to the frames before the change.
+  - React still sets styles on client-only pages (the design-system swatches) through the CSSOM, which the CSP doesn't restrict.
+  - _Why:_ a strict CSP with no exceptions is easier to defend and to keep (security).
+  - _Alternative:_ keeping the exception. It's low risk, but it stays open for every future page.
+- **The logo paths are in the HTML once.**
+  - A hidden sprite defines the mark and the wordmark. The header, the footer and the diagram's centre tile reference them with `<use>`.
+  - The homepage HTML went from 83 KB (14.3 KB gzip) to 67 KB (11.2 KB gzip). It now fits in the first TCP round trip of about 14.6 KB, and Lighthouse's simulated first paint dropped from 1.50 s to 1.35 s (performance).
+  - The footer and the centre tile are pixel-identical to before.
+  - _Alternative:_ an external `logo.svg`. It adds a request above the fold.
+- **The hero's moving parts can be paused, and pause themselves off-screen.**
+  - A small pause/play button sits in the strip's eyebrow row (bottom right of the strip on mobile). It stops the pulses and the marquee. Live has no such control.
+  - _Why:_ WCAG 2.2.2 asks for a way to pause motion that starts on its own and runs longer than 5 seconds.
+  - The same `data-paused` attribute is set while the hero is outside the viewport, so 109 looping animations don't keep running behind the footer (performance, battery).
+  - The button is absolutely positioned, so no measured element moved. It is hidden when the visitor prefers reduced motion, because nothing moves then.
+  - _Alternative:_ a button that only appears on keyboard focus. Pointer and touch users couldn't reach it.
+- **The layout owns `<main>`, and focus moves to the new page's `<h1>` after an in-app navigation.**
+  - Before, focus stayed on the clicked link, so after a footer link the next Tab started from the footer of the new page, and screen readers announced nothing.
+  - The first page of a visit is left alone. Scroll is not touched by the focus move.
+  - _Alternative:_ a live region that announces the title. It tells screen-reader users where they are, but it doesn't fix the Tab position.
+- **Back and Forward keep their scroll position.**
+  - The scroll-to-top hook now skips history navigations and lets the browser restore the position. Checked in Chromium, Firefox and WebKit: link click goes to the top, Back returns to the earlier position.
+  - _Alternative:_ saving positions ourselves in `sessionStorage`. The browsers already do it, and all pre-rendered routes render synchronously.
+- **The page behind the open mobile menu is `inert`,** so screen-reader browsing can't leave the menu, and the menu closes itself if the viewport grows to the desktop layout (accessibility).
+- **The search shows one message at a time.** `HeroSearch` owns a single status (idle, too short or searching) in one `role="status"` region. Before, the hint and "Searching…" could show together because the state was split across two components (UX).
+- **Dev and production now start the same way.**
+  - `entry-client` hydrates only when `#root` contains elements. In dev the root holds only the `<!--app-html-->` placeholder comment, which used to trigger hydration of an empty page and two console errors on every load.
+  - The marquee images use the lowercase `fetchpriority` attribute, which React 18 passes through without a warning.
+- **The 404 page is a real page:** same heading style as the other pages, copy from `content/pages.ts`, and two buttons (home and pricing) that navigate in-app (UX).
+- **The post is no longer an orphan page.** `/pricing` lists the posts under "Further reading", and the post ends with a link to `/pricing` (SEO: crawlers and visitors can reach every indexable page through links).
+- **The Article's publisher is a complete Organization object,** not an `@id` that pointed at a block which only exists on the homepage (SEO: each page's structured data stands on its own).
+- **Real icons, generated from the logo paths:** `favicon.svg`, a 32 px `favicon.ico` for browsers without SVG favicon support, `apple-touch-icon.png` and `icon-512.png`, which is also the Organization logo.
+  - `scripts/generateImages.ts` writes them and the three preview images, reading the colours from `tokens.css`. Before, the favicon was a hand-drawn approximation and the generator existed only on one machine.
+  - _Alternative:_ committing the images without their generator. They couldn't be reproduced after a token or copy change.
+- **A build on Vercel fails if the canonical origin resolves to localhost,** and warns anywhere else (SEO: a deploy can't ship localhost canonicals by accident).
+- **The local preview rejects malformed and out-of-root paths** with the 404 page (security, local only).
+- **Smaller cleanups:** `aria-current-page:` is a named variant and `transition-dash` a named utility (no arbitrary values). The hero and footer use `Container`. `PageIntro` and `Eyebrow` replace repeated class lists.
+- **Not changed, on purpose:**
+  - "Free Royalty Calculator" keeps live's red (3.81:1), as decided in section 2. Switching `text-accent-brand` to `text-accent-brand-text` in `navStyles.ts` makes it pass AA.
+  - The marquee logos stay at one 160 px size. Lighthouse estimates 28 KB could be saved on low-density screens with `srcset`, at the cost of 24 more image files.
+  - The five society PNGs in the diagram (14 KB) still load on mobile, where the diagram is hidden. SVG `<image>` has no lazy loading, and Chromium ignores `fetchpriority` on it.
+- **Numbers after this pass:** JS 81.8 KB gzip, CSS 8.3 KB gzip, 53 tests. Lighthouse mobile on the local preview: 98 / 100 / 100 / 100 on `/`, 99 / 100 / 100 / 100 on `/pricing` and the post, CLS 0, TBT 0.
+
+## 5. Pointer cursor and footer email
+
+- **Every button and disclosure shows the pointer cursor.**
+  - One base rule covers `button:not(:disabled)`, `[role='button']:not(:disabled)` and `summary`.
+  - _Why:_ Tailwind v4 dropped the pointer that v3 gave buttons, and live is built on v3. "Use Cases", Menu, "Find my royalties" and the pause button showed an arrow where live shows a hand (UX, matches live).
+  - Disabled buttons keep the default cursor. Checked on all five pages at 1440 and 375 px with the menus open: no link, button or disclosure is left without the pointer.
+  - _Alternative:_ `cursor-pointer` on each component. The next new button could miss it again.
+- **The footer email sits on one line and ends at the container edge.**
+  - The address is 171 px wide. On live that is wider than its column at every width except 640–1023 px, so it sticks out past the page's right edge.
+  - The columns stay equal, but the last one is never narrower than its content (`minmax(max-content, 1fr)` in the `grid-fit-last-2` and `grid-fit-last-4` utilities).
+  - From 1280 px the other three columns give up 7 px each (151.5 → 144.9 px), so their headings sit 7, 13 and 20 px further left than on live. The column gap is 16 px on phones and 24 px at 1024–1279 px (live: 24 and 32 px). 640–1023 px is unchanged.
+  - Every other link wraps as on live, except "See all comparisons", which takes two lines on a 360 px phone (one on live).
+  - No horizontal overflow at 19 widths from 320 to 1920 px (UX).
+  - _Alternative:_ a `<wbr>` after the "@", the earlier version. It broke the address into two lines at 1024 px and on phones. A smaller font for this one link would break the type scale.
+- **Numbers now:** JS 81.7 KB gzip, CSS 8.4 KB gzip, 53 tests.
+
+## 6. The demo is not indexable
+
+- **Every response carries `X-Robots-Tag: noindex, nofollow`.** It sits in the all-paths rule in `vercel.json`, next to the security headers.
+  - _Why:_ the demo repeats monetunes.com's copy. If it were indexed, it could compete with the real site in search (SEO). The per-page SEO tags are there to demonstrate the technique, not to rank.
+  - `robots.txt` still allows crawling. A crawler that is blocked there never fetches a page, so it never sees the header, and the URL can still be indexed from links alone.
+  - The per-page meta tags, the canonical URLs and the sitemap are unchanged, so the demo still shows what an indexable build contains. Removing this one header makes a deploy indexable.
+  - Cost: Lighthouse's SEO score is 66–69 instead of 100. The only failing check is "Page is blocked from indexing".
+  - _Alternative:_ `<meta name="robots" content="noindex">` on every page. It would change the head tags the demo exists to show, and it doesn't cover images or the sitemap. `Disallow: /` in `robots.txt` lost because it hides the `noindex` instead of enforcing it.
+
+## 7. Editor settings
+
+- **`.vscode/settings.json` is committed, with two settings,** so the editor shows no warnings in a clean checkout.
+  - `css.lint.unknownAtRules: ignore`: the built-in CSS checker doesn't know Tailwind v4's `@theme`, `@utility` and `@custom-variant`, and flagged 22 lines in `index.css` and `animations.css`.
+  - `json.schemaDownload.enable: true`: Cursor ships with schema downloads off, which puts an "Unable to load schema" warning on `package.json`, the three `tsconfig` files, `.prettierrc.json` and `vercel.json`. With it on, those files are validated against their public schemas.
+  - _Alternative:_ the Tailwind CSS IntelliSense extension with a `*.css` file association. It only helps people who have the extension installed. Turning JSON validation off would also hide real syntax errors.
+- **Tailwind no longer scans the notes.** `index.css` excludes `*.md` and `reference/` with `@source not`.
+  - _Why:_ Tailwind v4 scans every text file in the project for class names. Words in `DECISIONS.md` and the reference notes produced 11 unused rules (`.table`, `.static`, `.cursor-pointer`…), and editing a note changed the CSS file's hash, which makes every visitor download the stylesheet again (performance).
+  - CSS is now 8.3 KB gzip. All five pages render pixel-identically with the old and the new stylesheet at 1440 and 375 px.
+  - _Alternative:_ `@import 'tailwindcss' source('..')`, which limits the scan to `src/` in one line. The editor's CSS checker reports it as a syntax error, so the file would show red.

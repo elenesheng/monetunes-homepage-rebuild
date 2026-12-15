@@ -49,6 +49,11 @@ async function prerender(): Promise<void> {
   )) as ServerEntry
   const template = await readFile(path.join(clientDir, 'index.html'), 'utf8')
 
+  if (new URL(SITE_URL).hostname === 'localhost') {
+    const message = 'SITE_URL is not set: canonical URLs, og:url and the sitemap point at localhost'
+    if (process.env.VERCEL) throw new Error(message)
+    console.warn(`Warning: ${message}`)
+  }
   console.log(`Prerendering for ${SITE_URL}`)
   const sitemapEntries: string[] = []
 
